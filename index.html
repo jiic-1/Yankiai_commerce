@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YankiAI · Commerce Payment Spec v1.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #F7F5F0; color: #1A1714; min-height: 100vh; }
+  button { font-family: Georgia, serif; }
+  pre { font-family: monospace; }
+
+  #topbar {
+    background: #1A1714; color: #E8E0D0;
+    padding: 14px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  #topbar .brand { display: flex; align-items: center; gap: 16px; }
+  #topbar .brand-name { font-size: 16px; letter-spacing: 2px; font-family: monospace; }
+  #topbar .sep { color: #4A4540; font-size: 12px; }
+  #topbar .spec-label { font-size: 12px; color: #8A8278; font-family: monospace; letter-spacing: 1px; }
+  #topbar .conf { font-size: 11px; color: #6A6058; font-family: monospace; }
+
+  #layout { display: flex; min-height: calc(100vh - 49px); }
+
+  #sidebar {
+    width: 200px; flex-shrink: 0;
+    background: #fff; border-right: 1px solid #E2DDD5;
+    padding: 24px 0;
+    position: sticky; top: 49px; height: calc(100vh - 49px);
+    overflow-y: auto;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 10px 20px;
+    background: transparent; border: none;
+    border-left: 3px solid transparent;
+    cursor: pointer; text-align: left;
+    transition: all 0.15s;
+  }
+  .nav-btn.active { background: #FDF8EC; border-left-color: #B8860B; }
+  .nav-btn .nav-icon { font-size: 14px; color: #8A8278; }
+  .nav-btn.active .nav-icon { color: #B8860B; }
+  .nav-btn .nav-label { font-size: 13px; color: #4A4540; }
+  .nav-btn.active .nav-label { color: #B8860B; font-weight: bold; }
+
+  #main { flex: 1; padding: 40px 48px; max-width: 860px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-tag { font-size: 10px; letter-spacing: 3px; color: #B8860B; font-family: monospace; margin-bottom: 8px; }
+  h1 { font-size: 28px; font-weight: normal; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .section-desc { color: #8A8278; font-size: 14px; margin-bottom: 32px; line-height: 1.6; }
+
+  /* Cards grid */
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 36px; }
+  .card {
+    background: #fff; border: 1px solid #E2DDD5; border-radius: 10px; padding: 20px;
+  }
+  .card-icon { font-size: 18px; margin-bottom: 8px; }
+  .card-label { font-size: 11px; letter-spacing: 1px; color: #B8860B; font-family: monospace; margin-bottom: 8px; }
+  .card-text { font-size: 13px; color: #4A4540; line-height: 1.6; }
+
+  /* Requirements box */
+  .req-box {
+    background: #FDF8EC; border: 1px solid rgba(212,160,23,0.33);
+    border-radius: 10px; padding: 20px 24px;
+  }
+  .req-box-title { font-size: 11px; letter-spacing: 2px; color: #B8860B; font-family: monospace; margin-bottom: 10px; }
+  .req-item { display: flex; gap: 10px; font-size: 13px; color: #4A4540; margin-bottom: 8px; line-height: 1.5; }
+  .req-dot { color: #B8860B; flex-shrink: 0; }
+
+  /* Architecture */
+  .arch-layer { margin-bottom: 24px; background: #fff; border: 1px solid #E2DDD5; border-radius: 10px; overflow: hidden; }
+  .arch-layer-header { border-bottom: 1px solid #E2DDD5; padding: 14px 20px; }
+  .arch-layer-name { font-size: 14px; font-weight: bold; }
+  .arch-row { display: flex; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #E2DDD5; }
+  .arch-row:last-child { border-bottom: none; }
+  .arch-comp-name { font-size: 13px; font-weight: bold; color: #1A1714; min-width: 200px; }
+  .arch-comp-desc { font-size: 13px; color: #4A4540; line-height: 1.5; }
+
+  /* Flow steps */
+  .flow-step { margin-bottom: 8px; }
+  .flow-header {
+    display: flex; align-items: flex-start; gap: 16px;
+    padding: 16px 20px; background: #fff;
+    border: 1px solid #E2DDD5; border-radius: 10px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .flow-header.open { border-radius: 10px 10px 0 0; }
+  .flow-num { font-size: 11px; font-family: monospace; flex-shrink: 0; margin-top: 2px; }
+  .flow-meta { flex: 1; }
+  .flow-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .flow-actor-tag { font-size: 10px; padding: 2px 8px; border-radius: 3px; font-family: monospace; }
+  .flow-action { font-size: 14px; font-weight: bold; }
+  .flow-detail { font-size: 12px; color: #4A4540; line-height: 1.5; }
+  .flow-arrow { color: #C8C0B4; transition: transform 0.2s; }
+  .flow-arrow.open { transform: rotate(90deg); }
+  .flow-body {
+    border: 1px solid #E2DDD5; border-top: none;
+    border-radius: 0 0 10px 10px;
+    background: #0F0F15; padding: 20px;
+    display: none;
+  }
+  .flow-body.open { display: block; }
+  .flow-code {
+    margin: 0; font-size: 11px; line-height: 1.7;
+    color: #A8C0A8; font-family: monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .flow-ui-label { font-size: 11px; letter-spacing: 2px; color: #6A6058; font-family: monospace; margin-bottom: 20px; }
+
+  /* Mockup */
+  .mockup {
+    background: #fff; border: 1px solid #E2DDD5; border-radius: 16px;
+    max-width: 340px; margin: 0 auto; overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  .mockup-header { background: #FDF8EC; padding: 16px 20px; border-bottom: 1px solid #E2DDD5; }
+  .mockup-tag { font-size: 10px; letter-spacing: 2px; color: #B8860B; font-family: monospace; margin-bottom: 4px; }
+  .mockup-vendor { font-size: 15px; font-weight: bold; }
+  .mockup-cert { font-size: 11px; color: #8A8278; margin-top: 2px; }
+  .mockup-section { padding: 16px 20px; border-bottom: 1px solid #E2DDD5; }
+  .mockup-section-title { font-size: 11px; letter-spacing: 1px; color: #8A8278; font-family: monospace; margin-bottom: 10px; }
+  .mockup-item { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+  .mockup-item-qty { color: #8A8278; margin-right: 6px; }
+  .mockup-fee-row {
+    display: flex; justify-content: space-between;
+    background: #FDF8EC; margin: 8px -4px; padding: 6px 4px; border-radius: 6px;
+  }
+  .mockup-fee-label { font-size: 12px; color: #B8860B; }
+  .mockup-fee-amount { font-size: 13px; color: #B8860B; font-weight: bold; }
+  .mockup-total-row { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #E2DDD5; }
+  .mockup-total-label { font-size: 14px; font-weight: bold; }
+  .mockup-total-amount { font-size: 16px; font-weight: bold; }
+  .mockup-delivery { padding: 12px 20px; border-bottom: 1px solid #E2DDD5; background: #F2EFE9; font-size: 11px; color: #8A8278; }
+  .mockup-delivery div + div { margin-top: 3px; }
+  .mockup-actions { padding: 16px 20px; }
+  .btn-confirm {
+    width: 100%; background: #1A1714; color: #fff;
+    border: none; border-radius: 10px; padding: 14px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+    margin-bottom: 8px; letter-spacing: 0.5px; font-family: Georgia, serif;
+  }
+  .btn-confirm:hover { background: #2A2720; }
+  .btn-modify {
+    width: 100%; background: transparent; color: #8A8278;
+    border: 1px solid #E2DDD5; border-radius: 10px; padding: 11px;
+    font-size: 13px; cursor: pointer; font-family: Georgia, serif;
+  }
+  .mockup-expire { font-size: 10px; color: #8A8278; text-align: center; margin-top: 10px; font-family: monospace; }
+  .mockup-confirmed {
+    background: #EAF4EE; border: 1px solid #A8D5B8; border-radius: 16px;
+    padding: 32px; text-align: center; max-width: 340px; margin: 0 auto;
+    display: none;
+  }
+  .mockup-confirmed.show { display: block; }
+  .mockup.hide { display: none; }
+
+  /* Stripe */
+  .stripe-card { margin-bottom: 10px; background: #fff; border: 1px solid #E2DDD5; border-radius: 10px; overflow: hidden; }
+  .stripe-header { padding: 18px 22px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .stripe-tag-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .stripe-tag { font-size: 9px; padding: 2px 8px; border-radius: 3px; font-family: monospace; letter-spacing: 1px; }
+  .stripe-title { font-size: 15px; }
+  .stripe-subdesc { font-size: 12px; color: #8A8278; }
+  .stripe-body { border-top: 1px solid #E2DDD5; padding: 16px 22px; background: #F2EFE9; display: none; }
+  .stripe-body.open { display: block; }
+  .stripe-item { display: flex; gap: 10px; margin-bottom: 10px; font-size: 13px; color: #4A4540; line-height: 1.5; }
+  .stripe-item-num { font-family: monospace; flex-shrink: 0; }
+
+  /* Security */
+  .sec-item {
+    margin-bottom: 10px; padding: 18px 22px;
+    background: #fff; border: 1px solid #E2DDD5;
+    border-radius: 8px;
+  }
+  .sec-item.critical { border-color: rgba(122,31,31,0.27); border-left: 4px solid #7A1F1F; }
+  .sec-item.required { border-left: 4px solid #B8860B; }
+  .sec-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .sec-badge { font-size: 9px; padding: 2px 8px; border-radius: 3px; font-family: monospace; letter-spacing: 1px; }
+  .sec-rule { font-size: 14px; font-weight: bold; }
+  .sec-detail { font-size: 13px; color: #4A4540; line-height: 1.6; }
+
+  /* Edge cases */
+  .edge-item { margin-bottom: 12px; background: #fff; border: 1px solid #E2DDD5; border-radius: 10px; overflow: hidden; }
+  .edge-header { padding: 14px 20px; border-bottom: 1px solid #E2DDD5; display: flex; align-items: center; gap: 10px; }
+  .edge-badge { font-size: 9px; padding: 2px 8px; border-radius: 3px; font-family: monospace; letter-spacing: 1px; }
+  .edge-case { font-size: 14px; }
+  .edge-body { padding: 14px 20px; }
+  .edge-res-label { font-size: 11px; letter-spacing: 1px; color: #8A8278; font-family: monospace; margin-bottom: 6px; }
+  .edge-res { font-size: 13px; color: #4A4540; line-height: 1.6; }
+
+  /* UI section */
+  .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .ui-rule { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #E2DDD5; }
+  .ui-rule:last-child { border-bottom: none; }
+  .ui-rule-title { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+  .ui-rule-desc { font-size: 12px; color: #4A4540; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="brand">
+    <span class="brand-name">YANKIAI</span>
+    <span class="sep">/</span>
+    <span class="spec-label">COMMERCE PAYMENT SPEC v1.0</span>
+  </div>
+  <span class="conf">FOR ENGINEERING TEAM · CONFIDENTIAL</span>
+</div>
+
+<div id="layout">
+  <div id="sidebar">
+    <button class="nav-btn active" data-section="overview">
+      <span class="nav-icon">◈</span><span class="nav-label">Overview</span>
+    </button>
+    <button class="nav-btn" data-section="architecture">
+      <span class="nav-icon">⬡</span><span class="nav-label">Architecture</span>
+    </button>
+    <button class="nav-btn" data-section="flow">
+      <span class="nav-icon">→</span><span class="nav-label">Order Flow</span>
+    </button>
+    <button class="nav-btn" data-section="stripe">
+      <span class="nav-icon">₴</span><span class="nav-label">Stripe Setup</span>
+    </button>
+    <button class="nav-btn" data-section="ui">
+      <span class="nav-icon">□</span><span class="nav-label">Approval UI</span>
+    </button>
+    <button class="nav-btn" data-section="security">
+      <span class="nav-icon">◉</span><span class="nav-label">Security</span>
+    </button>
+    <button class="nav-btn" data-section="edge">
+      <span class="nav-icon">⚠</span><span class="nav-label">Edge Cases</span>
+    </button>
+  </div>
+
+  <div id="main">
+
+    <!-- OVERVIEW -->
+    <div class="section active" id="section-overview">
+      <div class="section-tag">SECTION 1</div>
+      <h1>Commerce Payment Flow</h1>
+      <p class="section-desc">Complete technical specification for YankiAI's order execution and payment processing system. This document covers the full lifecycle: from user intent to confirmed delivery.</p>
+      <div class="cards-grid">
+        <div class="card"><div class="card-icon">◉</div><div class="card-label">Core Principle</div><div class="card-text">YankiAI never touches the user's money directly. Stripe handles all fund movement.</div></div>
+        <div class="card"><div class="card-icon">◈</div><div class="card-label">Execution Method</div><div class="card-text">Anthropic Computer Use navigates vendor sites. No custom integrations required per vendor.</div></div>
+        <div class="card"><div class="card-icon">□</div><div class="card-label">User Experience</div><div class="card-text">Single approval screen. One tap to confirm. Apple Pay / Google Pay. No manual card entry ever.</div></div>
+        <div class="card"><div class="card-icon">₴</div><div class="card-label">Fee Capture</div><div class="card-text">5% Kosher Concierge Fee captured via Stripe Connect on every order. Transparent to user.</div></div>
+      </div>
+      <div class="req-box">
+        <div class="req-box-title">RELIGIOUS REQUIREMENTS — NON-NEGOTIABLE</div>
+        <div class="req-item"><span class="req-dot">·</span>No transaction can process during Shabbat or Yom Tov (server-side enforcement, not just UI)</div>
+        <div class="req-item"><span class="req-dot">·</span>All vendors must have active, verified kashrut certification in the Kosher Vendor Registry</div>
+        <div class="req-item"><span class="req-dot">·</span>User's kashrut level preference (Glatt, Chalav Yisrael, Pas Yisrael) must be applied to every order</div>
+        <div class="req-item"><span class="req-dot">·</span>YankiAI fee must be labeled clearly — no hidden markups. Trust is the product.</div>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <div class="section" id="section-architecture">
+      <div class="section-tag">SECTION 2</div>
+      <h1>System Architecture</h1>
+      <p class="section-desc">Three independent systems that orchestrate every order.</p>
+
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#7A401015;">
+          <span class="arch-layer-name" style="color:#7A4010;">YankiAI Agent Layer</span>
+        </div>
+        <div class="arch-row"><div class="arch-comp-name">Intent Parser</div><div class="arch-comp-desc">Extracts order intent, constraints, kashrut level from user message</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Venue Selector</div><div class="arch-comp-desc">Queries Kosher Vendor Registry, filters by location + cert + user prefs</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Computer Use Session Manager</div><div class="arch-comp-desc">Spins up isolated browser containers, executes navigation, captures cart state</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Approval Payload Builder</div><div class="arch-comp-desc">Constructs the order summary + pricing breakdown for user confirmation</div></div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#1A5C3815;">
+          <span class="arch-layer-name" style="color:#1A5C38;">Payment Layer (Stripe)</span>
+        </div>
+        <div class="arch-row"><div class="arch-comp-name">Shabbat/YomTov Gate</div><div class="arch-comp-desc">Async check against Hebrew calendar before every PaymentIntent</div></div>
+        <div class="arch-row"><div class="arch-comp-name">PaymentIntent + Connect</div><div class="arch-comp-desc">Single charge to user. Automatic split: vendor portion + YankiAI fee</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Webhook Handler</div><div class="arch-comp-desc">Processes payment.succeeded, payment.failed, dispute events</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Vendor Transfer Manager</div><div class="arch-comp-desc">Releases funds to vendor after delivery confirmed. Holds on disputes.</div></div>
+      </div>
+
+      <div class="arch-layer">
+        <div class="arch-layer-header" style="background:#1B4F7215;">
+          <span class="arch-layer-name" style="color:#1B4F72;">Data Layer</span>
+        </div>
+        <div class="arch-row"><div class="arch-comp-name">Kosher Vendor Registry</div><div class="arch-comp-desc">PostgreSQL: vendors, kashrut certs, expiry dates, Stripe account IDs</div></div>
+        <div class="arch-row"><div class="arch-comp-name">User Profile Store</div><div class="arch-comp-desc">Kashrut level, address, payment methods, preference history</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Order Ledger</div><div class="arch-comp-desc">Immutable append-only log of every order, approval, charge, and refund</div></div>
+        <div class="arch-row"><div class="arch-comp-name">Session Archive</div><div class="arch-comp-desc">Computer Use screenshots and session logs. Required for dispute resolution.</div></div>
+      </div>
+    </div>
+
+    <!-- FLOW -->
+    <div class="section" id="section-flow">
+      <div class="section-tag">SECTION 3</div>
+      <h1>Order Execution Flow</h1>
+      <p class="section-desc">9-step flow from user intent to confirmed delivery. Click any step to see implementation details.</p>
+      <div id="flow-steps"></div>
+    </div>
+
+    <!-- STRIPE -->
+    <div class="section" id="section-stripe">
+      <div class="section-tag">SECTION 4</div>
+      <h1>Stripe Connect Setup</h1>
+      <p class="section-desc">Step-by-step configuration for the payment infrastructure. Complete in this order.</p>
+      <div id="stripe-cards"></div>
+    </div>
+
+    <!-- UI -->
+    <div class="section" id="section-ui">
+      <div class="section-tag">SECTION 5</div>
+      <h1>Order Approval UI</h1>
+      <p class="section-desc">The single most important screen in the commerce flow. Interactive prototype below.</p>
+      <div class="ui-grid">
+        <div id="mockup-container-ui"></div>
+        <div id="ui-rules"></div>
+      </div>
+    </div>
+
+    <!-- SECURITY -->
+    <div class="section" id="section-security">
+      <div class="section-tag">SECTION 6</div>
+      <h1>Security Requirements</h1>
+      <p class="section-desc">Non-negotiable rules for the engineering team. Every item below must be implemented before launch.</p>
+      <div id="security-list"></div>
+    </div>
+
+    <!-- EDGE CASES -->
+    <div class="section" id="section-edge">
+      <div class="section-tag">SECTION 7</div>
+      <h1>Edge Cases &amp; Failure Modes</h1>
+      <p class="section-desc">Every failure mode must have a defined resolution path before shipping.</p>
+      <div id="edge-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Navigation ──────────────────────────────────────────────
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('section-' + btn.dataset.section).classList.add('active');
+  });
+});
+
+// ── Mockup helper ────────────────────────────────────────────
+function buildMockup(containerId) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = `
+    <div class="mockup" id="mockup-${containerId}">
+      <div class="mockup-header">
+        <div class="mockup-tag">YANKIAI · ORDER APPROVAL</div>
+        <div class="mockup-vendor">Pomegranate Restaurant</div>
+        <div class="mockup-cert">✓ OU Glatt Kosher · Mashgiach Temidi</div>
+      </div>
+      <div class="mockup-section">
+        <div class="mockup-section-title">ORDER ITEMS</div>
+        <div class="mockup-item"><span><span class="mockup-item-qty">×2</span>Roasted Chicken</span><span>$56.00</span></div>
+        <div class="mockup-item"><span><span class="mockup-item-qty">×1</span>Potato Kugel (lg)</span><span>$14.50</span></div>
+        <div class="mockup-item"><span><span class="mockup-item-qty">×1</span>Challah (2 pack)</span><span>$12.00</span></div>
+        <div class="mockup-item"><span><span class="mockup-item-qty">×1</span>Chocolate Cake</span><span>$18.00</span></div>
+      </div>
+      <div class="mockup-section">
+        <div class="mockup-item"><span style="color:#8A8278">Subtotal</span><span>$87.50</span></div>
+        <div class="mockup-item"><span style="color:#8A8278">Delivery</span><span>$5.99</span></div>
+        <div class="mockup-fee-row">
+          <span class="mockup-fee-label">YankiAI Kosher Concierge · <span style="font-size:10px;opacity:.8">5%</span></span>
+          <span class="mockup-fee-amount">$4.38</span>
+        </div>
+        <div class="mockup-total-row">
+          <span class="mockup-total-label">Total</span>
+          <span class="mockup-total-amount">$97.87</span>
+        </div>
+      </div>
+      <div class="mockup-delivery">
+        <div>📦 Friday Dec 20 · 2:00 – 4:00 PM</div>
+        <div>📍 142 W 72nd St, New York NY</div>
+      </div>
+      <div class="mockup-actions">
+        <button class="btn-confirm" onclick="confirmOrder('${containerId}')">⬡ Confirm &amp; Pay with Apple Pay</button>
+        <button class="btn-modify">Modify Order</button>
+        <div class="mockup-expire">Session expires in 9:47 · Secured by Stripe</div>
+      </div>
+    </div>
+    <div class="mockup-confirmed" id="confirmed-${containerId}">
+      <div style="font-size:40px;margin-bottom:12px">✓</div>
+      <div style="font-size:16px;font-weight:bold;color:#1A5C38;margin-bottom:8px">Order Confirmed</div>
+      <div style="font-size:13px;color:#4A4540">Pomegranate Restaurant · Friday 2–4 PM</div>
+      <div style="font-size:12px;color:#8A8278;margin-top:8px">Confirmation #POM-28471</div>
+      <button onclick="resetOrder('${containerId}')" style="margin-top:20px;background:transparent;border:1px solid #E2DDD5;border-radius:8px;padding:8px 16px;font-size:12px;color:#8A8278;cursor:pointer;font-family:Georgia,serif">← Reset demo</button>
+    </div>`;
+}
+
+function confirmOrder(id) {
+  document.getElementById('mockup-' + id).classList.add('hide');
+  document.getElementById('confirmed-' + id).classList.add('show');
+}
+function resetOrder(id) {
+  document.getElementById('mockup-' + id).classList.remove('hide');
+  document.getElementById('confirmed-' + id).classList.remove('show');
+}
+
+// ── Flow Steps ───────────────────────────────────────────────
+const flowSteps = [
+  { step:"01", actor:"User", color:"#1B4F72", bg:"#EBF2F8", action:"Sends intent to YankiAI", detail:'"Order Shabbat dinner for 8, deliver Friday before 4pm"', code:null, isUI:false },
+  { step:"02", actor:"YankiAI Agent", color:"#B8860B", bg:"#FDF8EC", action:"Identifies kosher-certified restaurants", detail:"Queries internal Kosher Venue Registry filtered by: user location, delivery window, kashrut level (Glatt, Chalav Yisrael, etc.)", code:null, isUI:false },
+  { step:"03", actor:"YankiAI Agent", color:"#7A4010", bg:"#FDF3EA", action:"Executes Computer Use session", detail:"Opens restaurant site or app. Navigates menu. Selects items matching user's preference profile. Does NOT submit yet.", code:`// Computer Use session pseudocode
+const session = await anthropic.beta.messages.create({
+  model: "claude-sonnet-4-20250514",
+  tools: [{ type: "computer_20250124", name: "computer" }],
+  messages: [{
+    role: "user",
+    content: \`Navigate to \${restaurant.url}, 
+    build a cart with items matching: \${userPreferences},
+    total budget: \${userBudget}, 
+    DO NOT submit or checkout yet.\`
+  }]
+});
+
+const proposedCart = extractCartFromSession(session);`, isUI:false },
+  { step:"04", actor:"YankiAI Backend", color:"#B8860B", bg:"#FDF8EC", action:"Constructs approval payload", detail:"Assembles full order summary: items, vendor subtotal, YankiAI concierge fee, total, delivery window.", code:`const approvalPayload = {
+  orderId: uuid(),
+  vendor: {
+    name: "Pomegranate Restaurant",
+    kashrut: { cert: "OU Glatt", mashgiach: true },
+  },
+  items: [
+    { name: "Roasted Chicken", qty: 2, price: 28.00 },
+    { name: "Kugel (large)", qty: 1, price: 14.50 },
+  ],
+  pricing: {
+    subtotal: 87.50,
+    delivery: 5.99,
+    yanki_fee: 4.38,
+    yanki_fee_label: "YankiAI Kosher Concierge",
+    total: 97.87
+  },
+  delivery: {
+    window: "Friday Dec 20, 2:00–4:00 PM",
+    address: user.defaultAddress,
+  },
+  expiresAt: Date.now() + (10 * 60 * 1000)
+};`, isUI:false },
+  { step:"05", actor:"Mobile App", color:"#1B4F72", bg:"#EBF2F8", action:"Displays Approval Screen to user", detail:"Full order breakdown shown. Two actions: Confirm & Pay, or Modify. User has 10 minutes before session expires.", code:null, isUI:true },
+  { step:"06", actor:"User", color:"#1B4F72", bg:"#EBF2F8", action:'Taps "Confirm & Pay"', detail:"Triggers Apple Pay / Google Pay sheet. User authenticates with Face ID or fingerprint. No card number ever entered manually.", code:null, isUI:false },
+  { step:"07", actor:"YankiAI Backend", color:"#1A5C38", bg:"#EAF4EE", action:"Processes two-part charge via Stripe", detail:"Single Stripe PaymentIntent charges the full total. Stripe Connect splits automatically: vendor portion to escrow, YankiAI fee to platform account.", code:`const paymentIntent = await stripe.paymentIntents.create({
+  amount: 9787,
+  currency: "usd",
+  customer: user.stripeCustomerId,
+  payment_method: user.defaultPaymentMethod,
+  confirm: true,
+  transfer_data: {
+    amount: 9349,
+    destination: vendor.stripeAccountId,
+  },
+  metadata: {
+    orderId: approvalPayload.orderId,
+    yanki_fee: "438",
+    yanki_fee_label: "Kosher Concierge Fee",
+  }
+});
+
+await assertNotShabbatOrYomTov(user.timezone);`, isUI:false },
+  { step:"08", actor:"YankiAI Agent", color:"#7A4010", bg:"#FDF3EA", action:"Resumes Computer Use — completes checkout", detail:"Re-enters the browser session. Submits the cart. Captures order confirmation number.", code:`const completion = await anthropic.beta.messages.create({
+  model: "claude-sonnet-4-20250514",
+  tools: [{ type: "computer_20250124", name: "computer" }],
+  messages: [{
+    role: "user", 
+    content: \`The user has confirmed and paid. 
+    Resume the cart session for order \${orderId}.
+    Complete checkout. 
+    Capture the confirmation number.
+    Screenshot the confirmation page.\`
+  }]
+});
+
+const confirmation = extractConfirmationNumber(completion);
+await db.orders.update({ orderId, confirmation, status: "placed" });`, isUI:false },
+  { step:"09", actor:"YankiAI", color:"#1A5C38", bg:"#EAF4EE", action:"Sends confirmation + tracks delivery", detail:"Push notification with confirmation number, estimated delivery time, and live tracking link if available.", code:null, isUI:false },
+];
+
+const flowContainer = document.getElementById('flow-steps');
+flowSteps.forEach((s, i) => {
+  const div = document.createElement('div');
+  div.className = 'flow-step';
+  const hasBody = s.code || s.isUI;
+  const bodyId = `flow-body-${i}`;
+  const arrowId = `flow-arrow-${i}`;
+  const headerId = `flow-header-${i}`;
+  div.innerHTML = `
+    <div class="flow-header" id="${headerId}" style="border-color:#E2DDD5" ${hasBody ? `onclick="toggleFlow(${i})"` : ''}>
+      <span class="flow-num" style="color:${s.color}">${s.step}</span>
+      <div class="flow-meta">
+        <div class="flow-title-row">
+          <span class="flow-actor-tag" style="background:${s.color}20;color:${s.color}">${s.actor}</span>
+          <span class="flow-action">${s.action}</span>
+        </div>
+        <div class="flow-detail">${s.detail}</div>
+      </div>
+      ${hasBody ? `<span class="flow-arrow" id="${arrowId}">›</span>` : ''}
+    </div>
+    ${hasBody ? `<div class="flow-body" id="${bodyId}" style="border-color:${s.color}55">
+      ${s.isUI
+        ? `<div class="flow-ui-label">UI MOCKUP — APPROVAL SCREEN</div><div id="mockup-flow-${i}"></div>`
+        : `<pre class="flow-code">${s.code.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>`
+      }
+    </div>` : ''}`;
+  flowContainer.appendChild(div);
+  if (s.isUI) buildMockup(`flow-${i}`);
+});
+
+function toggleFlow(i) {
+  const body = document.getElementById(`flow-body-${i}`);
+  const arrow = document.getElementById(`flow-arrow-${i}`);
+  const header = document.getElementById(`flow-header-${i}`);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+  header.classList.toggle('open');
+}
+
+// ── Stripe Setup ─────────────────────────────────────────────
+const stripeSetup = [
+  { title:"1. YankiAI Stripe Platform Account", tag:"ONE-TIME SETUP", tagColor:"#1B4F72", desc:"YankiAI registers as a Stripe Connect platform. This is the master account that orchestrates all payments.", items:["Register at dashboard.stripe.com → Connect → Get started","Choose: \"Platform or marketplace\" account type","Enable: Stripe Connect with Separate Charges and Transfers","Complete platform profile (business, use case, expected volume)","Store: STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in env"] },
+  { title:"2. Hebrew Calendar Payment Gate", tag:"RELIGIOUS REQUIREMENT", tagColor:"#7A1F1F", desc:"Critical religious requirement. No transaction can process during Shabbat or Yom Tov in the user's timezone.", items:["Integrate Hebcal API or KosherJava port for Node.js","Before every PaymentIntent: call assertNotShabbatOrYomTov(timezone)","If Shabbat/YomTov: return 403 with code SHABBAT_GATE","Queue the order for post-Shabbat processing with user notification","Test with: Rosh Hashana, Yom Kipur, Pesach, Sukkot, Shavuot edge cases"] },
+  { title:"3. Vendor Stripe Connect Accounts", tag:"PER VENDOR", tagColor:"#B8860B", desc:"Each kosher vendor (restaurant, store) needs a connected Stripe account to receive transfers.", items:["Two options: Express accounts (fast, Stripe-hosted onboarding) or Custom (full control)","Recommend Express for restaurant partners — they onboard in < 10 min","Store vendor.stripeAccountId in your Kosher Vendor Registry","For vendors without Stripe: YankiAI holds funds in escrow, pays vendor via ACH/check","Transfer timing: release funds to vendor after delivery confirmed (T+1)"] },
+  { title:"4. User Payment Methods", tag:"PER USER", tagColor:"#1A5C38", desc:"Users never type card numbers in YankiAI. Payment is stored securely in Stripe and triggered via Apple/Google Pay.", items:["Create Stripe Customer on user registration: stripe.customers.create()","Save payment method via Stripe SetupIntent (zero-amount auth)","Enable Apple Pay: register domain at stripe.com/docs/stripe-js/elements/payment-request-button","Enable Google Pay: same domain verification flow","Default payment method stored as user.stripeDefaultPaymentMethod","Never store card numbers, CVV, or full PAN in YankiAI database — ever"] },
+  { title:"5. Webhook Handling", tag:"CRITICAL", tagColor:"#7A1F1F", desc:"Stripe sends events for payment success, failure, disputes. YankiAI must handle all of them.", items:["Endpoint: POST /webhooks/stripe — verify signature with stripe.webhooks.constructEvent()","Handle: payment_intent.succeeded → trigger Computer Use checkout completion","Handle: payment_intent.payment_failed → notify user, cancel Computer Use session","Handle: charge.dispute.created → pause vendor transfers, flag for review","Handle: transfer.failed → retry or fallback to ACH","Log every webhook event immutably for audit trail"] },
+];
+
+const stripeContainer = document.getElementById('stripe-cards');
+stripeSetup.forEach((s, i) => {
+  const div = document.createElement('div');
+  div.className = 'stripe-card';
+  div.innerHTML = `
+    <div class="stripe-header" onclick="toggleStripe(${i})">
+      <div>
+        <div class="stripe-tag-row">
+          <span class="stripe-tag" style="background:${s.tagColor}20;color:${s.tagColor}">${s.tag}</span>
+          <span class="stripe-title">${s.title}</span>
+        </div>
+        <div class="stripe-subdesc">${s.desc}</div>
+      </div>
+      <span style="color:#C8C0B4;margin-left:16px;flex-shrink:0">›</span>
+    </div>
+    <div class="stripe-body" id="stripe-body-${i}">
+      ${s.items.map((item,j) => `<div class="stripe-item"><span class="stripe-item-num" style="color:${s.tagColor}">${String(j+1).padStart(2,'0')}</span>${item}</div>`).join('')}
+    </div>`;
+  stripeContainer.appendChild(div);
+});
+
+function toggleStripe(i) {
+  document.getElementById(`stripe-body-${i}`).classList.toggle('open');
+}
+
+// ── UI Section ───────────────────────────────────────────────
+buildMockup('mockup-container-ui');
+
+const uiRules = [
+  { title:"Kashrut badge first", desc:"Always show certification prominently. It's the reason the user trusts YankiAI with this order." },
+  { title:"YankiAI fee highlighted, not hidden", desc:"Gold highlight on the concierge fee. Transparency builds trust. Never bury it." },
+  { title:"Delivery window in plain language", desc:"'Friday Dec 20 · 2–4 PM' not a UTC timestamp. User must immediately understand Shabbat implications." },
+  { title:"Session countdown visible", desc:"10-minute timer shown. Creates urgency and prevents stale carts from being submitted." },
+  { title:"Apple Pay as primary CTA", desc:"No manual card entry. Reduces friction to zero. Face ID / Touch ID is the UX." },
+  { title:"Modify, not Cancel", desc:"Second action is 'Modify Order' — not 'Cancel'. Keeps the user in the flow." },
+];
+const uiRulesContainer = document.getElementById('ui-rules');
+uiRules.forEach((r, i) => {
+  const div = document.createElement('div');
+  div.className = 'ui-rule';
+  if (i === uiRules.length - 1) div.style.borderBottom = 'none';
+  div.innerHTML = `<div class="ui-rule-title">${r.title}</div><div class="ui-rule-desc">${r.desc}</div>`;
+  uiRulesContainer.appendChild(div);
+});
+
+// ── Security ─────────────────────────────────────────────────
+const secRules = [
+  { rule:"Never store card data", detail:"All payment data lives in Stripe. YankiAI only stores stripeCustomerId and stripePaymentMethodId — never PAN, CVV, or expiry.", severity:"critical" },
+  { rule:"Encrypt credentials at rest", detail:"User platform credentials must be encrypted with AES-256 before storing. Use AWS KMS or HashiCorp Vault. Never plain text.", severity:"critical" },
+  { rule:"Computer Use sandboxing", detail:"Run all Computer Use browser sessions in isolated containers (Docker). No session can access another user's data. Destroy container after order completes.", severity:"critical" },
+  { rule:"Human-in-the-loop is non-negotiable", detail:"The agent NEVER submits an order without explicit user approval. The approval payload must expire (10 min). No auto-reorder without explicit user opt-in per order.", severity:"critical" },
+  { rule:"Hebrew calendar gate", detail:"Payment processing must be blocked server-side during Shabbat/Yom Tov. This is both a religious requirement and a user trust feature. Check on the backend — not just the UI.", severity:"required" },
+  { rule:"Idempotency keys on all charges", detail:"Pass idempotencyKey to every Stripe call. Prevents double-charges if the server crashes mid-request.", severity:"required" },
+  { rule:"Order confirmation screenshot archive", detail:"Computer Use must screenshot the vendor's confirmation page. Store it linked to the order. Evidence in case of dispute.", severity:"required" },
+  { rule:"PCI DSS compliance", detail:"By using Stripe Elements + Apple/Google Pay, YankiAI qualifies for SAQ A — the simplest PCI tier. Do not build custom card forms or you escalate to SAQ D.", severity:"required" },
+];
+
+const secContainer = document.getElementById('security-list');
+secRules.forEach(r => {
+  const div = document.createElement('div');
+  div.className = `sec-item ${r.severity}`;
+  div.innerHTML = `
+    <div class="sec-title-row">
+      <span class="sec-badge" style="background:${r.severity==='critical'?'#FAF0F0':'#FDF8EC'};color:${r.severity==='critical'?'#7A1F1F':'#B8860B'}">${r.severity.toUpperCase()}</span>
+      <span class="sec-rule">${r.rule}</span>
+    </div>
+    <div class="sec-detail">${r.detail}</div>`;
+  secContainer.appendChild(div);
+});
+
+// ── Edge Cases ───────────────────────────────────────────────
+const edgeCases = [
+  { case:"Vendor site changes its layout", solution:"Computer Use handles this gracefully — it sees the page visually, not via selectors. Monitor for session failures and alert the team. Build a fallback: prompt user to order manually if 2 consecutive sessions fail.", severity:"medium" },
+  { case:"Order goes out of stock mid-session", solution:"Agent detects unavailability during Computer Use session. Returns to approval step with modified cart. User re-approves before charge.", severity:"high" },
+  { case:"User requests order close to Shabbat", solution:"Calculate Shabbat entry time in user's timezone. If delivery cannot complete before Shabbat, warn user with exact cutoff time. Offer to schedule for Motzei Shabbat instead.", severity:"high" },
+  { case:"Vendor doesn't have Stripe", solution:"YankiAI holds funds in platform escrow. Pays vendor via ACH or Zelle business. This requires additional accounting logic — track as 'offline vendor' type.", severity:"medium" },
+  { case:"Payment succeeds but Computer Use checkout fails", solution:"This is the critical failure mode. Immediately refund the Stripe charge. Notify user. Log the failed session. Do not attempt retry automatically — require user to re-initiate.", severity:"critical" },
+  { case:"User disputes a charge", solution:"YankiAI has: approval payload (user confirmed), timestamp, screenshot of vendor confirmation. Submit as dispute evidence to Stripe. Hold vendor transfer until resolved.", severity:"high" },
+  { case:"Kashrut certification expires", solution:"Kosher Vendor Registry tracks cert expiry dates. Cron job checks daily. If cert expires: suspend vendor from active orders, notify vendor, alert ops team. Never show expired-cert vendor as available.", severity:"critical" },
+];
+
+const edgeContainer = document.getElementById('edge-list');
+const edgeColor = { critical:"#7A1F1F", high:"#7A4010", medium:"#B8860B" };
+edgeCases.forEach(e => {
+  const c = edgeColor[e.severity];
+  const div = document.createElement('div');
+  div.className = 'edge-item';
+  div.innerHTML = `
+    <div class="edge-header" style="background:${c}10">
+      <span class="edge-badge" style="background:${c}20;color:${c}">${e.severity.toUpperCase()}</span>
+      <span class="edge-case">${e.case}</span>
+    </div>
+    <div class="edge-body">
+      <div class="edge-res-label">RESOLUTION</div>
+      <div class="edge-res">${e.solution}</div>
+    </div>`;
+  edgeContainer.appendChild(div);
+});
+</script>
+</body>
+</html>
